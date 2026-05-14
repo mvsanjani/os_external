@@ -1,0 +1,123 @@
+
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+pr = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+print("Enter Priority (lower number = higher priority):")
+for i in range(n):
+    pr.append(int(input(f"P{i+1}: ")))
+
+# Initialization
+rt = bt.copy()
+ct = [0]*n
+tat = [0]*n
+wt = [0]*n
+
+time = 0
+done = 0
+
+gantt = []
+
+current = -1    #which process is running now
+start_time = 0  #when current process started (for Gantt)
+
+# Preemptive Priority Scheduling
+while done < n:
+    idx = -1
+    min_pr = float('inf')
+
+    for i in range(n):
+        if at[i] <= time and rt[i] > 0:
+
+            if idx == -1:
+                idx = i
+                min_pr = pr[i]
+            else:
+                # Priority check
+                if pr[i] < min_pr:
+                    idx = i
+                    min_pr = pr[i]
+
+                # Tie-breaking (IMPORTANT)
+                elif pr[i] == min_pr:
+                    # Prefer earlier arrival
+                    if at[i] < at[idx]:
+                        idx = i
+
+                    # If arrival also same → continue current process
+                    elif at[i] == at[idx] and i == current:
+                        idx = i
+
+    # CPU Idle
+    if idx == -1:
+        if current != -1:   #    save previous process in gantt
+            gantt.append((f"P{current+1}", start_time, time - start_time))
+            current = -1
+        gantt.append(("Idle", time, 1))
+        time += 1
+        continue
+
+    # Context switch
+    if current != idx:
+        if current != -1: 
+            gantt.append((f"P{current+1}", start_time, time - start_time))
+        current = idx
+        start_time = time
+
+    # Execute 1 unit
+    rt[idx] -= 1
+    time += 1
+
+    # Completion
+    if rt[idx] == 0:
+        gantt.append((f"P{idx+1}", start_time, time - start_time))
+        ct[idx] = time
+        tat[idx] = ct[idx] - at[idx]
+        wt[idx] = tat[idx] - bt[idx]
+        done += 1
+        current = -1
+
+# Averages
+avg_tat = sum(tat)/n
+avg_wt = sum(wt)/n
+
+# Output
+print("\nProcess\tAT\tBT\tPR\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{i+1}\t{at[i]}\t{bt[i]}\t{pr[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", avg_tat)
+print("Average Waiting Time =", avg_wt)
+
+# ---------------------------
+# Gantt Chart
+# ---------------------------
+fig, ax = plt.subplots()
+
+timeline = []
+
+for label, st, dur in gantt:
+    ax.barh(0, dur, left=st, edgecolor='black')
+    ax.text(st + dur/2, 0, label, ha='center', va='center')
+    timeline.append(st)
+
+timeline.append(gantt[-1][1] + gantt[-1][2])
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("Gantt Chart (Priority - Preemptive)")
+ax.set_xticks(timeline)
+plt.show()

@@ -1,0 +1,147 @@
+
+import matplotlib.pyplot as plt
+
+# ---------- INPUT ----------
+n = int(input("Enter number of blocks: "))
+blocks = list(map(int, input("Enter block sizes: ").split()))
+
+m = int(input("Enter number of processes: "))
+process = list(map(int, input("Enter process sizes: ").split()))
+
+
+# ---------- FIRST FIT -------------------------------------------------
+def first_fit():
+    alloc = [-1] * m
+    used = [False] * n
+
+    for i in range(m):
+        for j in range(n):
+            if not used[j] and blocks[j] >= process[i]:
+                alloc[i] = j
+                used[j] = True
+                break
+    return alloc
+
+
+# ---------- BEST FIT ----------
+def best_fit():
+    alloc = [-1] * m
+    used = [False] * n
+
+    for i in range(m):
+        best = -1
+        for j in range(n):
+            if not used[j] and blocks[j] >= process[i]:
+                if best == -1 or blocks[j] < blocks[best]:
+                    best = j
+
+        if best != -1:
+            alloc[i] = best
+            used[best] = True
+
+    return alloc
+
+
+# ---------- WORST FIT ----------
+def worst_fit():
+    alloc = [-1] * m
+    used = [False] * n
+
+    for i in range(m):
+        worst = -1
+        for j in range(n):
+            if not used[j] and blocks[j] >= process[i]:
+                if worst == -1 or blocks[j] > blocks[worst]:
+                    worst = j
+
+        if worst != -1:
+            alloc[i] = worst
+            used[worst] = True
+
+    return alloc
+
+
+# ---------- TABLE DISPLAY ----------
+def show_table(name, alloc):
+    print("\n", name)
+    print("Block\tBlockSize\tProcess\tProcessSize\tFragment")
+
+    for i in range(n):
+        found = False
+
+        for p in range(m):
+            if alloc[p] == i:
+                frag = blocks[i] - process[p]
+                print(f"B{i+1}\t{blocks[i]}\t\tP{p+1}\t{process[p]}\t\t{frag}")
+                found = True
+                break
+
+        if not found:
+            print(f"B{i+1}\t{blocks[i]}\t\t-\t-\t\t0")
+
+
+# ---------- GUI (NO GAPS) ----------
+def draw(title, alloc):
+    fig, ax = plt.subplots()
+
+    x = 0
+    width = 2
+
+    for i in range(n):
+        rect = plt.Rectangle((x, 0), width, 2, fill=False, edgecolor="black")
+        ax.add_patch(rect)
+
+        ax.text(x + width/2, 2.2, f"B{i+1}", ha='center')
+
+        y = 1.5
+        found = False
+
+        for p in range(m):
+            if alloc[p] == i:
+                ax.text(x + width/2, y, f"P{p+1}", ha='center')
+                y -= 0.4
+                found = True
+
+        if not found:
+            ax.text(x + width/2, 1, "Free", ha='center')
+
+        x += width
+
+    ax.set_xlim(0, n * width)
+    ax.set_ylim(0, 3)
+    ax.axis("off")
+
+    plt.title(title)
+    plt.show()
+
+
+# ---------- MENU ----------
+while True:
+    print("\n1. First Fit")
+    print("2. Best Fit")
+    print("3. Worst Fit")
+    print("4. Exit")
+
+    ch = int(input("Enter choice: "))
+
+    if ch == 1:
+        res = first_fit()
+        name = "First Fit"
+
+    elif ch == 2:
+        res = best_fit()
+        name = "Best Fit"
+
+    elif ch == 3:
+        res = worst_fit()
+        name = "Worst Fit"
+
+    elif ch == 4:
+        break
+
+    else:
+        print("Invalid choice")
+        continue
+
+    show_table(name, res)
+    draw(name, res)

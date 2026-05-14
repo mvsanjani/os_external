@@ -1,0 +1,310 @@
+# import matplotlib.pyplot as plt
+
+# # ================= FCFS =================
+# def fcfs(req, head):
+#     movement = 0
+#     seq = [head]
+
+#     for r in req:
+#         movement += abs(head - r)
+#         head = r
+#         seq.append(r)
+
+#     return movement, seq
+
+
+# # ================= SSTF =================
+# def sstf(req, head):
+#     movement = 0
+#     seq = [head]
+#     visited = [False] * len(req)
+
+#     for _ in range(len(req)):
+#         min_dist = float('inf')
+#         index = -1
+
+#         for j in range(len(req)):
+#             if not visited[j]:
+#                 dist = abs(head - req[j])
+#                 if dist < min_dist:
+#                     min_dist = dist
+#                     index = j
+
+#         visited[index] = True
+#         movement += min_dist
+#         head = req[index]
+#         seq.append(head)
+
+#     return movement, seq
+
+
+# # ================= SCAN =================
+# def scan(req, head, disk_size, direction):
+#     movement = 0
+#     seq = [head]
+
+#     left = []
+#     right = []
+
+#     for r in req:
+#         if r < head:
+#             left.append(r)
+#         else:
+#             right.append(r)
+
+#     left.sort()
+#     right.sort()
+
+#     if direction == 1:  # RIGHT
+#         for r in right:
+#             movement += abs(head - r)
+#             head = r
+#             seq.append(r)
+
+#         movement += abs(head - (disk_size - 1))
+#         head = disk_size - 1
+#         seq.append(head)
+
+#         for r in reversed(left):
+#             movement += abs(head - r)
+#             head = r
+#             seq.append(r)
+
+#     else:  # LEFT
+#         for r in reversed(left):
+#             movement += abs(head - r)
+#             head = r
+#             seq.append(r)
+
+#         movement += abs(head - 0)
+#         head = 0
+#         seq.append(head)
+
+#         for r in right:
+#             movement += abs(head - r)
+#             head = r
+#             seq.append(r)
+
+#     return movement, seq
+
+
+# # ================= GRAPH =================
+# def plot_graph(seq):
+#     x = list(range(len(seq)))
+#     y = seq
+
+#     plt.figure()
+#     plt.plot(x, y, marker='o')
+
+#     for i in range(len(seq)):
+#         plt.text(x[i], y[i], str(seq[i]))
+
+#     plt.xlabel("Service Order")
+#     plt.ylabel("Track Number")
+#     plt.title("Disk Scheduling Graph")
+#     plt.grid()
+
+#     plt.show()
+
+
+# # ================= MAIN =================
+# def main():
+#     disk_size = int(input("Enter disk size (max range): "))
+#     n = int(input("Enter number of requests: "))
+
+#     req = []
+#     print("Enter request queue:")
+#     for i in range(n):
+#         req.append(int(input(f"Request {i+1}: ")))
+
+#     head = int(input("Enter initial head position: "))
+
+#     print("\nChoose Algorithm:")
+#     print("1. FCFS")
+#     print("2. SSTF")
+#     print("3. SCAN")
+
+#     choice = int(input("Enter choice: "))
+
+#     if choice == 1:
+#         movement, seq = fcfs(req, head)
+
+#     elif choice == 2:
+#         movement, seq = sstf(req, head)
+
+#     elif choice == 3:
+#         direction = int(input("Enter direction (0=left, 1=right): "))
+#         movement, seq = scan(req, head, disk_size, direction)
+
+#     else:
+#         print("Invalid choice")
+#         return
+
+#     # OUTPUT
+#     print("\nSeek Sequence:")
+#     print(" ".join(map(str, seq)))
+
+#     print("Total Head Movement:", movement)
+
+#     # GRAPH
+#     plot_graph(seq)
+
+
+# if __name__ == "__main__":
+#     main()
+
+
+import matplotlib.pyplot as plt
+
+DISK_MIN = 0
+DISK_MAX = 199
+
+
+# ===== USER INPUT =====
+def get_input():
+    n = int(input("Enter number of requests: "))
+    requests = list(map(int, input("Enter request queue: ").split()))
+    head = int(input("Enter initial head position: "))
+    return requests, head
+
+
+# ===== FCFS =====
+def fcfs(requests, head):
+    movement = 0
+    sequence = [head]
+
+    for req in requests:
+        movement += abs(head - req)
+        head = req
+        sequence.append(head)
+
+    return sequence, movement
+
+
+# ===== SSTF =====
+def sstf(requests, head):
+    requests = requests.copy()
+    sequence = [head]
+    movement = 0
+
+    while requests:
+        nearest = min(requests, key=lambda x: abs(x - head))
+        movement += abs(head - nearest)
+        head = nearest
+        sequence.append(head)
+        requests.remove(nearest)
+
+    return sequence, movement
+
+# def sstf(requests, head):
+
+#     requests = requests.copy()
+#     sequence = [head]
+#     movement = 0
+
+#     while requests:
+#         nearest = requests[0]
+#         for r in requests:
+#             if abs(r - head) < abs(nearest - head):
+#                 nearest = r
+
+#         movement += abs(head - nearest)
+#         head = nearest
+#         sequence.append(head)
+#         requests.remove(nearest)
+
+#     return sequence, movement
+
+
+# ===== SCAN =====
+def scan(requests, head, direction):
+    sequence = [head]
+    movement = 0
+
+    left = sorted([r for r in requests if r < head])
+    right = sorted([r for r in requests if r >= head])
+
+    if direction == "left":
+        # move left
+        for r in reversed(left):
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        # go to disk start
+        movement += abs(head - DISK_MIN)
+        head = DISK_MIN
+        sequence.append(head)
+
+        # move right
+        for r in right:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    else:  # right
+        # move right
+        for r in right:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        # go to disk end
+        movement += abs(head - DISK_MAX)
+        head = DISK_MAX
+        sequence.append(head)
+
+        # move left
+        for r in reversed(left):
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    return sequence, movement
+
+
+# ===== GRAPH =====
+def plot_graph(sequence, title):
+    plt.figure()
+    plt.plot(sequence, marker='o')
+    plt.xlabel("Step")
+    plt.ylabel("Disk Position")
+    plt.title(title)
+    plt.grid()
+    plt.show()
+
+
+# ===== MAIN =====
+def main():
+    requests, head = get_input()
+
+    print("\nChoose Algorithm:")
+    print("1. FCFS")
+    print("2. SSTF")
+    print("3. SCAN")
+
+    choice = int(input("Enter choice: "))
+
+    if choice == 1:
+        seq, cost = fcfs(requests, head)
+        print("\nFCFS Sequence:", seq)
+
+    elif choice == 2:
+        seq, cost = sstf(requests, head)
+        print("\nSSTF Sequence:", seq)
+
+    elif choice == 3:
+        direction = input("Enter direction (left/right): ").lower()
+        seq, cost = scan(requests, head, direction)
+        print("\nSCAN Sequence:", seq)
+
+    else:
+        print("Invalid choice")
+        return
+
+    print("Total Head Movement:", cost)
+    plot_graph(seq, "Disk Scheduling Head Movement")
+
+
+if __name__ == "__main__":
+    main()
